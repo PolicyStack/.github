@@ -1,12 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
-    "PolicyStack org preset. Consume with: {\"extends\": [\"github>PolicyStack/.github:renovate-config\"]}",
+    "PolicyStack org preset. Consume with: {\"extends\": [\"local>PolicyStack/.github:renovate-config\"]}",
     "Intentionally untracked: Helm (mise pin and the 4.2.1 validate.yml matrix leg) follows the OpenShift GitOps floor, not upstream releases."
   ],
   "extends": ["config:best-practices", ":semanticCommits", "schedule:weekly"],
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prHourlyLimit": 0,
   "pre-commit": { "enabled": true },
   "postUpdateOptions": ["gomodTidy"],
   "customManagers": [
@@ -49,13 +50,43 @@
       "enabled": false
     },
     {
+      "description": "The OpenShift in-cluster registry: unreachable from Renovate.",
+      "matchPackageNames": ["image-registry.openshift-image-registry.svc:5000/**"],
+      "enabled": false
+    },
+    {
+      "description": "Test fixtures, not dependencies.",
+      "matchFileNames": ["**/testdata/**"],
+      "enabled": false
+    },
+    {
+      "description": "Zensical's mike fork is pinned by commit, ahead of its newest tag, which Renovate offers as the update. Moved by hand.",
+      "matchManagers": ["pip_requirements"],
+      "matchDepNames": ["mike"],
+      "enabled": false
+    },
+    {
+      "description": "The launcher's Python range follows the Pythons copier supports (moved by hand).",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["requires-python"],
+      "enabled": false
+    },
+    {
       "description": "The chart calls PolicyStack's reusable validate workflow at @main on purpose.",
       "matchDepTypes": ["workflow"],
       "matchPackageNames": ["PolicyStack/PolicyStack"],
       "pinDigests": false
     },
     {
+      "description": "Hook additional_dependencies stay out, so each shares a branch with the same package in tools/requirements*.txt. So does lock file maintenance, which has no depType.",
       "matchManagers": ["github-actions", "pre-commit", "mise"],
+      "matchDepTypes": ["!pre-commit-python"],
+      "groupName": "tooling"
+    },
+    {
+      "description": "uv_build's range in tools/policystack/pyproject.toml tracks the mise.toml uv pin.",
+      "matchManagers": ["pep621"],
+      "matchDepNames": ["uv_build"],
       "groupName": "tooling"
     }
   ]
